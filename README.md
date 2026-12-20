@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/gatito.png" alt="Gatito" width="220">
+  <img src="assets/gatito.jpeg" alt="Gatito" width="220">
 </p>
 
 # Cuenta regresiva navideña en ASCII
