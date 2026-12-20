@@ -1,62 +1,72 @@
-const CAT_GW = 28;
-const CAT_GR = 21;
-const CAT_FEET = 20;
+const CAT_GW = 30;
+const CAT_GR = 31;
+const CAT_FEET = 30;
+const CAT_REF_ROWS = 21;
 const CAT_AMP = 2;
 const CAT_FRAMES = 6;
-const CAT_SCALE = 0.5;
+const CAT_SCALE = 0.42;
 const TAU = Math.PI * 2;
 const CAT_FEATURES = "IEewNMm";
 
 const CAT_TONES = {
   black: ["#030304", "#0a0b0f", "#1f2430"],
+  ink: ["#030304", "#101116", "#2a2e37"],
   white: ["#aaa396", "#f1eee5", "#ffffff"],
-  orange: ["#8c4a14", "#d9771f", "#f5a54f"],
-  ink: ["#030304", "#101116", "#2a2e37"]
+  orange: ["#8c4a14", "#d9771f", "#f5a54f"]
 };
 
 const CAT_SPECS = {
   black: {
-    fur: "black", white: "black", paw: "black", P: "black", Q: "black",
-    outline: "#2a303c", line: "#14161c",
-    eye: "#d9ff3d", pupil: "#000000", lid: "#15161b",
+    fur: "black", white: "black", paw: "black", hind: "black", P: "black", Q: "black",
+    outline: "#2a303c", line: "#14161c", whisker: "#8a93a6",
+    fluff: true, blaze: false,
+    eye: "#79e04a", pupil: "#000000", lid: "#15161b",
     earIn: "#3a1b22", nose: "#6a3a44", mouth: "#2a1519",
+    tailSide: -1,
     tail: () => "black",
     patches: { head: [], walk: [], sit: [] }
   },
   tux: {
-    fur: "white", white: "white", paw: "white", P: "ink", Q: "ink",
-    outline: "#6e665b", line: "#bdb5a7",
-    eye: "#4fcf75", pupil: "#050505", lid: "#6e665b",
+    fur: "ink", white: "white", paw: "white", hind: "ink", P: "ink", Q: "ink",
+    outline: "#2a303c", line: "#14161c", whisker: "#c9c5ba",
+    fluff: false, blaze: true,
+    eye: "#e8a02a", pupil: "#050505", lid: "#15161b",
     earIn: "#f4a9b8", nose: "#f08ca0", mouth: "#8a5a64",
-    tail: (u) => (u > 0.7 ? "ink" : "white"),
-    patches: {
-      head: [["Q", 15, 6, 3.2]],
-      walk: [["Q", 8, 13, 3.5], ["Q", 15, 15, 2.3], ["Q", 4, 15, 1.8]],
-      sit: [["Q", 9, 16, 3.8], ["Q", 16, 15, 2.2]]
-    }
+    tailSide: 1,
+    tail: (u) => (u > 0.8 ? "white" : "ink"),
+    patches: { head: [], walk: [], sit: [] }
   },
   calico: {
-    fur: "white", white: "white", paw: "white", P: "orange", Q: "ink",
-    outline: "#6e665b", line: "#bdb5a7",
-    eye: "#e0b030", pupil: "#050505", lid: "#6e665b",
+    fur: "white", white: "white", paw: "white", hind: "orange", P: "orange", Q: "ink",
+    outline: "#6e665b", line: "#bdb5a7", whisker: "#c9c5ba",
+    fluff: false, blaze: false,
+    eye: "#d8c040", pupil: "#050505", lid: "#6e665b",
     earIn: "#f4a9b8", nose: "#f08ca0", mouth: "#8a5a64",
-    tail: (u) => (u > 0.5 && u < 0.62 ? "ink" : "orange"),
+    tailSide: 1,
+    tail: (u) => ((u > 0.35 && u < 0.5) || (u > 0.65 && u < 0.78) ? "ink" : "orange"),
     patches: {
-      head: [["P", 15, 6, 3.4], ["Q", 22, 6, 2.4]],
+      head: [["P", 9, 6, 4], ["Q", 21, 6, 3.3]],
       walk: [["P", 8, 13, 3.6], ["P", 14, 12, 2.4], ["Q", 11, 15, 2.2], ["Q", 4, 14, 1.8]],
-      sit: [["P", 9, 16, 3.8], ["P", 14, 14, 2.2], ["Q", 6, 18, 1.8], ["Q", 12, 17, 1.8]]
+      sit: [["P", 8, 21, 4], ["P", 21, 18, 3], ["Q", 20, 24, 3], ["Q", 7, 26, 2.6]]
     }
   }
 };
 
+const FRONT_HEAD = [[4, 8], [5, 9], [6, 10], [7, 10], [8, 10], [9, 10], [10, 10], [11, 9], [12, 8], [13, 7], [14, 6]];
+const FRONT_BODY = [[15, 5], [16, 6], [17, 7], [18, 8], [19, 8], [20, 9], [21, 9], [22, 10], [23, 10], [24, 10], [25, 10], [26, 10]];
+const FRONT_BIB = [[15, 11, 18], [16, 11, 18], [17, 11, 18], [18, 12, 17], [19, 12, 17], [20, 13, 16], [21, 13, 16], [22, 14, 15], [23, 14, 15]];
+const FRONT_TUFTS = [[4, 9], [4, 10], [25, 9], [25, 10], [7, 15], [22, 15], [4, 22], [25, 22], [4, 24], [25, 24]];
+
 let cats = [];
 let catLastT = 0;
+let poseDy = 0;
 
 function newGrid() {
   return Array.from({ length: CAT_GR }, () => Array(CAT_GW).fill("."));
 }
 
 function setPx(g, c, r, ch) {
+  r += poseDy;
   if (c >= 1 && c <= CAT_GW - 2 && r >= 1 && r <= CAT_GR - 2) g[r][c] = ch;
 }
 
@@ -76,10 +86,10 @@ function applyPatches(g, list, ox = 0, oy = 0) {
 
 function putTail(g, tailU, c, r, u) {
   setPx(g, c, r, "T");
-  tailU.set(`${c},${r}`, clamp(u));
+  tailU.set(`${c},${r + poseDy}`, clamp(u));
 }
 
-function drawHead(g, ox, oy, closed) {
+function drawHead(g, spec, ox, oy, closed) {
   const P = (c, r, ch) => setPx(g, c + ox, r + oy, ch);
   const row = (r, c0, c1, ch = "B") => {
     for (let c = c0; c <= c1; c++) P(c, r, ch);
@@ -92,6 +102,10 @@ function drawHead(g, ox, oy, closed) {
 
   [[4, 4], [5, 5], [6, 6], [7, 6], [8, 6], [9, 6], [10, 5], [11, 4], [12, 3]].forEach(([r, hw]) => row(r, 18 - hw, 18 + hw));
 
+  if (spec.blaze) {
+    [[18, 4], [18, 5], [18, 6], [17, 7], [18, 7], [19, 7], [17, 8], [18, 8], [19, 8]].forEach(([c, r]) => P(c, r, "W"));
+  }
+
   for (const r of [9, 10, 11]) row(r, 16, 20, "W");
   row(9, 17, 19, "N");
   P(18, 10, "N");
@@ -101,8 +115,8 @@ function drawHead(g, ox, oy, closed) {
   if (closed) {
     [14, 15, 21, 22].forEach((c) => P(c, 8, "m"));
   } else {
-    P(14, 7, "w"); P(15, 7, "E"); P(14, 8, "E"); P(15, 8, "e");
-    P(22, 7, "w"); P(21, 7, "E"); P(22, 8, "E"); P(21, 8, "e");
+    P(14, 7, "w"); P(15, 7, "E"); P(14, 8, "E"); P(15, 8, "e"); P(14, 9, "E"); P(15, 9, "e");
+    P(22, 7, "w"); P(21, 7, "E"); P(22, 8, "E"); P(21, 8, "e"); P(22, 9, "E"); P(21, 9, "e");
   }
 }
 
@@ -124,6 +138,8 @@ function drawLeg(g, c, pose, limb, paw) {
 }
 
 function poseWalk(spec, p) {
+  poseDy = CAT_GR - 1 - 20;
+
   const g = newGrid();
   const tailU = new Map();
   const i = p.idx || 0;
@@ -140,10 +156,10 @@ function poseWalk(spec, p) {
   const body = { 10: [5, 12], 11: [4, 13], 12: [3, 14], 13: [3, 17], 14: [3, 17], 15: [3, 17], 16: [4, 16] };
   for (const r in body) rowFill(g, Number(r), body[r][0], body[r][1]);
 
-  drawHead(g, hox, hoy, !!p.closed);
+  drawHead(g, spec, hox, hoy, !!p.closed);
 
-  applyPatches(g, spec.patches.walk);
-  applyPatches(g, spec.patches.head, hox, hoy);
+  applyPatches(g, spec.patches.walk, 0, poseDy);
+  applyPatches(g, spec.patches.head, hox, hoy + poseDy);
 
   rowFill(g, 13, 15, 17, "W");
   rowFill(g, 14, 16, 17, "W");
@@ -163,61 +179,110 @@ function poseWalk(spec, p) {
   putTail(g, tailU, 4 + ts, 3, 1);
   putTail(g, tailU, 5 + ts, 3, 1);
 
+  poseDy = 0;
   return { g, tailU };
 }
 
+function drawFrontHead(g, spec, closed) {
+  const row = (r, hw, ch = "B") => rowFill(g, r, 15 - hw, 14 + hw, ch);
+  const both = (c, r, ch) => {
+    setPx(g, c, r, ch);
+    setPx(g, 29 - c, r, ch);
+  };
+
+  both(8, 1, "B");
+  both(7, 2, "B"); both(8, 2, "I"); both(9, 2, "B");
+  both(7, 3, "B"); both(8, 3, "I"); both(9, 3, "I"); both(10, 3, "B");
+
+  FRONT_HEAD.forEach(([r, hw]) => row(r, hw));
+
+  if (spec.fluff) FRONT_TUFTS.forEach(([c, r]) => setPx(g, c, r, "B"));
+}
+
+function drawFrontFace(g, spec, closed) {
+  const both = (c, r, ch) => {
+    setPx(g, c, r, ch);
+    setPx(g, 29 - c, r, ch);
+  };
+
+  if (spec.blaze) {
+    rowFill(g, 5, 14, 15, "W");
+    rowFill(g, 6, 14, 15, "W");
+    for (const r of [7, 8, 9]) rowFill(g, r, 13, 16, "W");
+  }
+
+  rowFill(g, 10, 12, 17, "W");
+  rowFill(g, 11, 11, 18, "W");
+  rowFill(g, 12, 11, 18, "W");
+  rowFill(g, 13, 12, 17, "W");
+
+  rowFill(g, 10, 14, 15, "N");
+  rowFill(g, 11, 14, 15, "M");
+  both(13, 12, "M");
+
+  if (closed) {
+    for (const c of [9, 10, 11]) both(c, 8, "m");
+  } else {
+    both(9, 7, "w"); both(10, 7, "E"); both(11, 7, "E");
+    both(9, 8, "E"); both(10, 8, "e"); both(11, 8, "E");
+    both(9, 9, "E"); both(10, 9, "e"); both(11, 9, "E");
+  }
+
+  [[3, 11], [4, 11], [5, 11], [5, 13], [6, 13], [7, 13]].forEach(([c, r]) => both(c, r, "k"));
+}
+
 function poseSit(spec, p) {
+  poseDy = 0;
+
   const g = newGrid();
   const tailU = new Map();
   const ts = p.ts || 0;
   const lick = p.lick || 0;
   const wash = !!p.wash;
-  const hoy = wash ? lick : 0;
+  const closed = !!(p.closed || p.blink);
 
-  const body = {
-    13: [[13, 21]],
-    14: [[11, 22]],
-    15: [[7, 22]],
-    16: [[5, 22]],
-    17: [[4, 22]],
-    18: [[4, 13], [15, 16], [19, 20]]
-  };
-  for (const r in body) body[r].forEach(([c0, c1]) => rowFill(g, Number(r), c0, c1));
-
-  drawHead(g, 0, hoy, !!(p.closed || p.blink));
+  FRONT_BODY.forEach(([r, hw]) => rowFill(g, r, 15 - hw, 14 + hw));
+  drawFrontHead(g, spec, closed);
 
   applyPatches(g, spec.patches.sit);
-  applyPatches(g, spec.patches.head, 0, hoy);
+  applyPatches(g, spec.patches.head);
 
-  rowFill(g, 19, 5, 12, "G");
+  FRONT_BIB.forEach(([r, c0, c1]) => rowFill(g, r, c0, c1, "W"));
 
-  for (let r = 16; r <= 18; r++) rowFill(g, r, 15, 16, "F");
-  rowFill(g, 19, 15, 17, "f");
+  for (const r of [24, 25, 26]) {
+    rowFill(g, r, 10, 13, "G");
+    rowFill(g, r, 16, 19, "G");
+  }
+  for (const r of [27, 28]) {
+    rowFill(g, r, 5, 8, "H");
+    rowFill(g, r, 10, 13, "G");
+    rowFill(g, r, 16, 19, "G");
+    rowFill(g, r, 21, 24, "H");
+  }
+  rowFill(g, 29, 3, 7, "H");
+  rowFill(g, 29, 9, 13, "G");
+  rowFill(g, 29, 16, 20, "G");
+  rowFill(g, 29, 22, 26, "H");
 
-  rowFill(g, 13, 17, 20, "W");
-  rowFill(g, 14, 17, 21, "W");
-  rowFill(g, 15, 18, 21, "W");
+  [[9, 15, 1], [20, 15, 1]].forEach(([c, r]) => setPx(g, c, r, "s"));
+  [[14, 24], [14, 25], [15, 24], [15, 25]].forEach(([c, r]) => setPx(g, c, r, "s"));
 
-  setPx(g, 11, 15, "s");
-  setPx(g, 12, 16, "s");
-  setPx(g, 12, 17, "s");
+  drawFrontFace(g, spec, closed);
 
   if (wash) {
-    for (let r = 18; r <= 19; r++) rowFill(g, r, 19, 21, ".");
-    [[21, 14], [22, 14], [22, 13], [23, 13], [23, 12], [24, 12]].forEach(([c, r]) => setPx(g, c, r, "B"));
-    [[23, 11], [24, 11], [24, 10]].forEach(([c, r]) => setPx(g, c, r - lick, "G"));
-  } else {
-    rowFill(g, 19, 19, 21, "G");
+    for (const r of [24, 25, 26, 27, 28]) rowFill(g, r, 16, 19, ".");
+    rowFill(g, 29, 16, 20, ".");
+    [[19, 22], [20, 22], [20, 21], [21, 21], [21, 20], [22, 20], [22, 19], [23, 19]].forEach(([c, r]) => setPx(g, c, r, "B"));
+    [[22, 17], [23, 17], [22, 16], [23, 16]].forEach(([c, r]) => setPx(g, c, r - lick, "G"));
   }
 
-  for (let r = 19; r >= 13; r--) {
-    putTail(g, tailU, 2, r, (19 - r) / 8);
-    putTail(g, tailU, 3, r, (19 - r) / 8);
-  }
-  putTail(g, tailU, 2 + ts, 12, 0.9);
-  putTail(g, tailU, 3 + ts, 12, 0.9);
-  putTail(g, tailU, 3 + ts, 11, 1);
-  putTail(g, tailU, 4 + ts, 11, 1);
+  const side = spec.tailSide;
+  const tc = (c) => (side < 0 ? c : 29 - c);
+  const tail = [
+    [29, [3, 4]], [28, [2, 3]], [27, [2, 3]], [26, [2, 3]], [25, [2, 3]], [24, [2, 3]], [23, [2, 3]],
+    [22, [3 + ts, 4 + ts]], [21, [4 + ts, 5 + ts]]
+  ];
+  tail.forEach(([r, cols]) => cols.forEach((c) => putTail(g, tailU, tc(c), r, (29 - r) / 8)));
 
   return { g, tailU };
 }
@@ -225,11 +290,12 @@ function poseSit(spec, p) {
 function addOutline(g) {
   const out = g.map((row) => row.slice());
   const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+  const empty = (v) => v === "." || v === "k" || v === undefined;
 
   for (let r = 0; r < CAT_GR; r++) {
     for (let c = 0; c < CAT_GW; c++) {
       if (g[r][c] !== ".") continue;
-      if (dirs.some(([dx, dy]) => (g[r + dy]?.[c + dx] ?? ".") !== ".")) out[r][c] = "L";
+      if (dirs.some(([dx, dy]) => !empty(g[r + dy]?.[c + dx]))) out[r][c] = "L";
     }
   }
 
@@ -248,10 +314,12 @@ function cellColor(spec, g, c, r, tailU) {
   if (ch === "M") return [spec.mouth, spec.mouth];
   if (ch === "m") return [spec.lid, spec.lid];
   if (ch === "s") return [spec.line, spec.line];
+  if (ch === "k") return [spec.whisker, spec.whisker];
 
   let key = spec.fur;
   if (ch === "W") key = spec.white;
-  else if (ch === "G" || ch === "F" || ch === "f") key = spec.paw;
+  else if (ch === "G" || ch === "f") key = spec.paw;
+  else if (ch === "H") key = spec.hind;
   else if (ch === "P") key = spec.P;
   else if (ch === "Q") key = spec.Q;
   else if (ch === "T") key = spec.tail(tailU.get(`${c},${r}`) ?? 0);
@@ -259,10 +327,16 @@ function cellColor(spec, g, c, r, tailU) {
   const tone = CAT_TONES[key];
   const solid = (x, y) => {
     const v = g[y]?.[x];
-    return v && v !== "." && v !== "L";
+    return v && v !== "." && v !== "L" && v !== "k";
   };
 
   const level = ch === "F" || ch === "f" ? 0 : !solid(c, r - 1) ? 2 : !solid(c, r + 1) ? 0 : 1;
+
+  if (spec.fluff && level === 1) {
+    if ((c + r * 2) % 6 === 0) return [tone[2], tone[2]];
+    if ((c * 2 + r) % 11 === 0) return [tone[0], tone[1]];
+  }
+
   return [tone[level], tone[Math.min(2, level + 1)]];
 }
 
@@ -288,10 +362,16 @@ function renderCat(cat, g, tailU) {
       if (ch === ".") continue;
 
       const [fill, glyph] = cellColor(cat.spec, g, c, r, tailU);
+      const size = ch === "k" ? px * 0.5 : px + 0.6;
+      const off = ch === "k" ? px * 0.25 : 0;
+
       g2.fillStyle = fill;
-      g2.fillRect(pad + c * px, pad + r * px, px + 0.6, px + 0.6);
-      g2.fillStyle = glyph;
-      g2.fillText(CAT_FEATURES.includes(ch) ? "@" : "#", pad + (c + 0.5) * px, pad + (r + 0.5) * px);
+      g2.fillRect(pad + c * px + off, pad + r * px + off, size, size);
+
+      if (ch !== "k") {
+        g2.fillStyle = glyph;
+        g2.fillText(CAT_FEATURES.includes(ch) ? "@" : "#", pad + (c + 0.5) * px, pad + (r + 0.5) * px);
+      }
     }
   }
 
@@ -586,7 +666,7 @@ function updateCats(dt) {
 }
 
 function buildCats() {
-  const px = (SCALE * CAT_SCALE) / CAT_GR;
+  const px = (SCALE * CAT_SCALE) / CAT_REF_ROWS;
   catLastT = 0;
 
   const starts = [
@@ -649,6 +729,8 @@ function drawCats(t) {
   order.forEach(({ cat, feet, sc }) => {
     const sprite = catFrameFor(cat, t);
     const squash = 1 - 0.06 * clamp(1 - cat.stateT / 0.25);
+    const front = cat.state === "sit";
+    const flip = !front && cat.dir < 0;
 
     ctx.globalAlpha = 0.3 * appear;
     ctx.fillStyle = "#000000";
@@ -659,7 +741,7 @@ function drawCats(t) {
     ctx.globalAlpha = appear;
     ctx.save();
     ctx.translate(cat.x, feet);
-    ctx.scale(cat.dir < 0 ? -sc : sc, sc * squash);
+    ctx.scale(flip ? -sc : sc, sc * squash);
     ctx.drawImage(sprite.canvas, -sprite.w / 2, -(sprite.pad + CAT_FEET * cat.px), sprite.w, sprite.h);
     ctx.restore();
     ctx.globalAlpha = 1;
