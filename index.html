@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="@coding.stella" />
+  <title>Animación de Árbol de Navidad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="countdown">
+    <p class="countdown-title">Navidad llega en</p>
+    <div class="countdown-values">
+      <div><span id="days">00</span><small>días</small></div>
+      <b class="sep">:</b>
+      <div><span id="hours">00</span><small>horas</small></div>
+      <b class="sep">:</b>
+      <div><span id="minutes">00</span><small>min</small></div>
+      <b class="sep">:</b>
+      <div><span id="seconds">00</span><small>seg</small></div>
+    </div>
+  </div>
+
+  <button id="lights-toggle" type="button">Apagar luces</button>
+
+  <script src="js/core.js"></script>
+  <script src="js/tree.js"></script>
+  <script src="js/treeDraw.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/scene.js"></script>
+  <script src="js/rug.js"></script>
+  <script src="js/lights.js"></script>
+  <script src="js/cats.js"></script>
+  <script src="js/countdown.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
